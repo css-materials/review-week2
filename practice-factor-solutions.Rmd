@@ -1,0 +1,225 @@
+---
+title: "Practice Working with Factors - Solutions"
+author: "Sabrina Nardin"
+date: "`r format(Sys.Date(), '%B %d, %Y')`"
+output:
+  html_document:
+    toc: true
+    toc_depth: 3
+---
+
+In this practice, you will work with the `gun_deaths` dataset from the `rcis` package to practice converting variables to factors and controlling how they are ordered in a plot. This is a different dataset from the one you are working with for Homework 2.
+
+**A note on comments:** this document includes more comments than I/you would normally write, because it is a teaching document and every step is spelled out on purpose. When you write your own homework or projects, you don't need to comment every line. Comment only where it helps a reader (including future you) understand why you made a choice, not just what the code does.
+
+```{r}
+# load required packages
+library(tidyverse)
+library(rcis)
+
+# load the data
+data(gun_deaths)
+```
+
+## TASK 1: ORDER THE BARS CHRONOLOGICALLY 
+
+Code along: Visualize total gun deaths per month. Display the bars in chronological order: January to December.
+
+```{r}
+# check the class of the variable month (here are two ways to check)
+class(gun_deaths$month)
+str(gun_deaths)
+```
+
+```{r}
+# create a character vector with months in chronological order; name it month_levels
+month_levels <- c(
+  "Jan", "Feb", "Mar", "Apr", "May", "Jun", 
+  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+```
+
+```{r}
+# use factor() to convert month to a factor with levels in calendar order; name it gun_deaths_chrono
+# hint: remember you are working with a dataframe, so you need mutate(), see the lecture slides on this
+gun_deaths_chrono <- gun_deaths |>
+  mutate(month = factor(month, 
+                        levels = month_levels))
+```
+
+```{r}
+# use geom_bar() to plot total gun deaths per month in chronological order
+ggplot(data = gun_deaths_chrono,
+       mapping = aes(x = month)) +
+  geom_bar() +
+  labs(title = "Gun Deaths in the United States (2012-2014)",
+       x = "Month",
+       y = "Number of gun deaths")
+```
+
+
+### Challenge A: Can you reverse the month order?
+
+Your turn: Visualize total gun deaths by month, as we did before. This time, however, make the bars appear in reverse month order, from December to January. Hint: Use the same ggplot2 code as before without changes. Instead, modify the code to create the factor version of the month variable.
+
+```{r}
+# create a character vector with months in reverse chronological order; name it month_levels_reverse
+month_levels_reverse <- c(
+  "Dec", "Nov", "Oct", "Sep", "Aug", "Jul",
+  "Jun", "May", "Apr", "Mar", "Feb", "Jan")
+```
+
+```{r}
+# convert month to a factor using the reverse-order levels
+# store the result in a new dataframe; name it gun_deaths_reverse
+gun_deaths_reverse <- gun_deaths |>
+  mutate(month = factor(month, levels = month_levels_reverse))
+```
+
+```{r}
+# plot total gun deaths per month using the reverse chronological order
+ggplot(data = gun_deaths_reverse,
+       mapping = aes(x = month)) +
+  geom_bar() +
+  labs(title = "Gun Deaths in the United States (2012-2014)",
+       subtitle = "Months displayed from Dec to Jan",
+       x = "Month",
+       y = "Number of gun deaths")
+```
+
+
+### Challenge B: Run the plot below and explain
+
+Your turn: Run the plot below with the original dataframe `gun_deaths` and observe the output. Write a few sentences explaining what you would expect the output to be, what you get instead, and why.
+
+```{r}
+# plot the original data frame, where month is not converted to a factor
+ggplot(data = gun_deaths,
+       mapping = aes(x = month)) +
+  geom_bar()
+```
+
+When the variable `month` is not converted to a factor, ggplot treats it as it is stored in the original data. In this case, month is a character variable. You can verify this yourself using one of the commands we learned to check the class of a variable. Because character values are displayed alphabetically rather than chronologically (see slides on this), the months will not appear in the correct calendar order. That is why we use `factor()` to tell R the exact order we want.
+
+
+## TASK 2: ORDER THE BARS BY FREQUENCY
+
+Code along: Visualize total gun deaths by month again. This time, display the bars sorted from lowest to highest frequency.
+
+Below, we will try three different approaches. They are all correct, but each has pros and cons. As we work through them, pay attention to what changes in each method, and which one feels easiest to understand.
+
+
+### Solution 1: with `factor()` and `geom_bar()`
+
+```{r}
+# create a vector with months ordered from lowest to highest frequency, name it month_frequency_order
+# note we use three dplyr functions, one to count, one to sort, and one to pull (NEW) the column
+month_frequency_order <- gun_deaths_chrono |>
+  count(month) |>
+  arrange(n) |>
+  pull(month)
+```
+
+```{r}
+# use factor() to reorder month's levels by that frequency order, and store the result in a new dataframe called gun_deaths_frequency
+gun_deaths_frequency <- gun_deaths_chrono |>
+  mutate(month = factor(month, levels = month_frequency_order))
+```
+
+```{r}
+# plot using geom_bar()
+ggplot(data = gun_deaths_frequency,
+       mapping = aes(x = month)) +
+  geom_bar() +
+  labs(title = "Gun Deaths in the United States (2012-2014)",
+       subtitle = "Months sorted from lowest to highest frequency",
+       x = "Month",
+       y = "Number of gun deaths")
+```
+
+This is a preferred solution given this data and the prompt we need to solve, because `geom_bar()` counts rows automatically (i.e., its default stat is `"count"`). This works here because the data are still at the row level: each row is one gun death, and we want R to count the rows per month. Solution 3 shows an alternative solution with `geom_col()`, to use only after you have already counted the data.
+
+
+### Solution 2: with `fct_infreq()`, `fct_rev()`, and `geom_bar()`
+
+```{r}
+# confirm month is still a character vector in the original data frame
+class(gun_deaths$month)
+```
+
+```{r}
+# combine fct_infreq() and fct_rev() to reorder month
+gun_deaths_infreq <- gun_deaths |>
+  mutate(month = fct_infreq(month) |>
+           fct_rev())
+```
+
+
+```{r}
+# plot using geom_bar()
+gun_deaths_infreq |> 
+  ggplot(mapping = aes(x = month)) +
+  geom_bar() +
+  labs(title = "Gun Deaths in the United States (2012-2014)",
+       subtitle = "Months sorted from lowest to highest frequency",
+       x = "Month",
+       y = "Number of gun deaths")
+```
+
+This solution still uses `geom_bar()`, so R counts the rows automatically. The difference with the previous solution is that here we are using two functions from the `forcats` package which do the work for us:
+
+- `fct_infreq()` converts month to a factor and orders factor levels from most frequent to least frequent
+- `fct_rev()` reverses that order so the bars go from lowest to highest frequency
+
+This is more concise than Solution 1, but it is less transparent, because the conversion to factor and the reordering both happen automatically inside the two `forcats` helper functions.
+
+
+### Solution 3: with summarized data, `fct_reorder()`, and `geom_col()`
+
+```{r}
+# first summarize the data with count(), then reorder the resulting factor with fct_reorder()
+gun_deaths_chrono |>
+  count(month) |>
+  mutate(month = fct_reorder(month, n)) |>
+  ggplot(mapping = aes(x = month, y = n)) +
+  geom_col() +
+  labs(title = "Gun Deaths in the United States (2012-2014)",
+       subtitle = "Months sorted from lowest to highest frequency",
+       x = "Month",
+       y = "Number of gun deaths")
+```
+
+This is a correct alternative, but it works differently. First, `count(month)` creates a summarized data frame with one row per month and a column `n` containing the number of deaths. Then, `geom_col()` plots those already-counted values. 
+Note: `geom_col()` is equivalent to `geom_bar(stat = "identity")`, so you could also use `geom_bar(stat = "identity")` here!
+
+
+### Challenge C: Flip the coordinates
+
+Your turn: Take any of the three solutions above and flip its coordinates so the bars run horizontally instead of vertically using `coord_flip()`. This can be useful when category labels are long or numerous.
+
+```{r}
+# add coord_flip() to the Solution 1 plot to display horizontal bars
+ggplot(data = gun_deaths_frequency,
+       mapping = aes(x = month)) +
+  geom_bar() +
+  coord_flip() +
+  labs(title = "Gun Deaths in the United States (2012-2014)",
+       subtitle = "Months sorted from lowest to highest frequency",
+       x = "Month",
+       y = "Number of gun deaths")
+```
+
+
+## KEY TAKEAWAYS
+
+From transforming variables to factors:
+
+- `factor()` takes more manual work, since you have to define the levels yourself, but it gives a clear view of what is happening to your data
+- functions from the `forcats` package, like `fct_infreq()` and `fct_rev()`, are more concise, but they hide some of the work
+- remember to use `mutate()` when creating or modifying a factor column inside a dataframe
+
+From plotting:
+
+- `geom_bar()` counts rows automatically, so it works directly with row-level data, only needs an `x`
+- `geom_col()` plots values that have already been counted or summarized, so it needs both an `x` and a `y` aesthetic
+- `coord_flip()` changes a plot's orientation only, it does not change the data or the factor order
+

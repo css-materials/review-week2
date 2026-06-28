@@ -1,0 +1,136 @@
+---
+title: "Practice Working with Factors"
+author: "Sabrina Nardin"
+date: "`r format(Sys.Date(), '%B %d, %Y')`"
+output:
+  html_document:
+    toc: true
+    toc_depth: 3
+---
+
+In this practice, you will work with the `gun_deaths` dataset from the `rcis` package to practice converting variables to factors and controlling how they are ordered in a plot. This is a different dataset from the one you are working with for Homework 2.
+
+```{r}
+# load required packages
+library(tidyverse)
+library(rcis)
+
+# load the data
+data(gun_deaths)
+```
+
+
+## TASK 1: ORDER THE BARS CHRONOLOGICALLY 
+
+Code along: Visualize total gun deaths per month. Display the bars in chronological order: January to December.
+
+```{r}
+
+```
+
+```{r}
+
+```
+
+```{r}
+
+```
+
+```{r}
+
+```
+
+
+### Challenge A: Can you reverse the month order?
+
+Your turn: Visualize total gun deaths by month, as we did before. This time, however, make the bars appear in reverse month order, from December to January. Hint: Use the same ggplot2 code as before without changes. Instead, modify the code to create the factor version of the month variable.
+
+```{r}
+
+```
+
+```{r}
+
+```
+
+```{r}
+
+```
+
+
+### Challenge B: Run the plot below and explain
+
+Your turn: Run the plot below with the original dataframe `gun_deaths` and observe the output. Write a few sentences explaining what you would expect the output to be, what you get instead, and why.
+
+```{r}
+ggplot(data = gun_deaths,
+       mapping = aes(x = month)) +
+  geom_bar()
+```
+
+*Your answer:*
+
+
+## TASK 2: ORDER THE BARS BY FREQUENCY
+
+Code along: Visualize total gun deaths by month again. This time, display the bars sorted from lowest to highest frequency.
+
+Below, we will try three different approaches. They are all correct, but each has pros and cons. As we work through them, pay attention to what changes in each method, and which one feels easiest to understand.
+
+
+### Solution 1: with `factor()` and `geom_bar()`
+
+```{r}
+
+```
+
+```{r}
+
+```
+
+```{r}
+
+```
+
+
+### Solution 2: with `fct_infreq()`, `fct_rev()`, and `geom_bar()`
+
+```{r}
+
+```
+
+```{r}
+
+```
+
+```{r}
+
+```
+
+Your turn: How does this approach compare to Solution 1? What is more concise about it, and what is less transparent? Answer in a few sentences
+*Your answer:*
+
+
+### Solution 3: with summarized data, `fct_reorder()`, and `geom_col()`
+
+```{r}
+
+```
+
+Your turn: This solution uses `geom_col()` instead of `geom_bar()`. What is the key difference between the two, and why does that matter here? Answer in a few sentences
+*Your answer:*
+
+
+### Challenge C: Flip the coordinates
+
+Your turn: Take any of the three solutions above and flip its coordinates so the bars run horizontally instead of vertically using `coord_flip()`. This can be useful when category labels are long or numerous.
+
+```{r}
+
+```
+
+
+## KEY TAKEAWAYS
+
+Now that you've worked through both tasks, summarize your own takeaways below. 
+*Your answer:*

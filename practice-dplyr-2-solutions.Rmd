@@ -1,0 +1,116 @@
+---
+title: "Practice 2 - Challenge: dplyr + ggplot2 - Solutions"
+author: "Sabrina Nardin"
+date: "`r Sys.Date()`"
+output: html_document
+---
+
+**Update Monday, 6/29/26:** This tutorial is also included in the in-class code for Lecture 7, in the repository `css-materials/more-dplyr` available from the course website. Because we did not complete it during class and it provides real-world practice with dplyr, we will work through it as part of today’s review session.
+
+
+This challenge puts together several topics we have been learning so far. You will use `mutate()` + `case_when()` to clean a messy real-world variable, combine that with other `dplyr` verbs, and then visualize the result with `ggplot2`.
+
+```{r setup, include = FALSE}
+# leave this as it is
+knitr::opts_chunk$set(message = FALSE, warning = FALSE)
+```
+
+Load libraries and data (just run this code):
+```{r}
+library(tidyverse)
+library(rcis)
+data(scorecard)
+```
+
+## The Problem
+
+This stacked bar chart shows the number of schools by `type` and `state` in the `scorecard` data:
+```{r barplot_cat}
+ggplot(scorecard, aes(x = type, fill = state)) +
+  geom_bar(position = "stack")
+```
+
+With 54 states crammed into one legend, it's cluttered and hard to read. Swapping the axes and rotating labels helps a little, but the real problem isn't the plot: it's the data going into it. To fix it, we need `dplyr` first, then `ggplot2`.
+
+## Your Challenge
+
+**Group the 54 U.S. states into 4 regions, then rebuild the chart.**
+
+Specifically:
+
+1. Create a new variable `region` that groups `state` into `"Northeast"`, `"Midwest"`, `"South"`, and `"West"` (hint: `mutate()` + `case_when()`)
+2. Aggregate the data to get the total number of schools by `region` and `type`
+3. Use `ggplot2` to chart total schools by region, filled by school type, with a clear title and axis labels
+
+Here are the U.S. Census Region Definitions:
+
+- **Northeast:** CT, ME, MA, NH, RI, VT, NJ, NY, PA
+- **Midwest:** IL, IN, IA, KS, MI, MN, MO, NE, ND, OH, SD, WI
+- **South:** AL, AR, DE, FL, GA, KY, LA, MD, MS, NC, OK, SC, TN, TX, VA, WV
+- **West:** AK, AZ, CA, CO, HI, ID, MT, NV, NM, OR, UT, WA, WY
+
+
+### Step 1: Explore
+```{r}
+# your code here: count schools by state to check the raw data
+scorecard %>%
+  count(state)
+```
+
+### Step 2: Recode `state` into `region`
+
+```{r}
+scorecard <- scorecard %>%
+  mutate(region = case_when(
+    state %in% c("CT", "ME", "MA", "NH", "RI", "VT", "NJ", "NY", "PA") ~ "Northeast",
+    state %in% c("IL", "IN", "IA", "KS", "MI", "MN", "MO", "NE", "ND", "OH", "SD", "WI") ~ "Midwest",
+    state %in% c("AL", "AR", "DE", "FL", "GA", "KY", "LA", "MD", "MS", "NC", "OK", "SC", "TN", "TX", "VA", "WV") ~ "South",
+    state %in% c("AK", "AZ", "CA", "CO", "HI", "ID", "MT", "NV", "NM", "OR", "UT", "WA", "WY") ~ "West"
+  ))
+
+scorecard %>% select(state, region)
+```
+
+### Step 3: Check your recoding
+
+```{r}
+# every state should have a region assigned, check for NAs
+scorecard %>%
+  count(region, state) %>%
+  filter(is.na(region))
+
+# overall check
+scorecard %>%
+  count(region)
+```
+
+### Step 4: Aggregate by region and type
+
+```{r}
+by_region <- scorecard %>%
+  count(region, state, type) %>%
+  group_by(region, type) %>%
+  summarize(total_by_region = sum(n))
+
+by_region
+```
+
+### Step 5: Plot
+
+```{r}
+by_region %>%
+  drop_na() %>%
+  ggplot(aes(x = region, y = total_by_region, fill = type)) +
+  geom_bar(stat = "identity", position = "stack") +
+  labs(
+    title = "Number of Schools by Region and Type",
+    x = "Region",
+    y = "Count",
+    fill = "School Type"
+  )
+```
+
+## Takeaway
+
+You will run into similar problems constantly: a plot looks bad not because `ggplot2` is limited, but because the underlying data needs cleaning and wrangling first. In this case, we proposed a solution with `mutate()` + `case_when()` for aggregating data before plotting.
+
